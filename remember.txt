@@ -1,0 +1,7 @@
+reviewPlatform/ (Configuration folder): The "control center" for the whole site. It only holds project-wide files—settings.py (PostgreSQL config, INSTALLED_APPS), the main urls.py router, and server entry points (wsgi.py, asgi.py). Generally do not put feature code or database models in here.
+
+papers/ (Feature app): A self-contained module for one specific part of your platform—storing and managing paper metadata (models.py, forms.py, views.py, and templates/). If I later add another feature like user profiles or screening workflows, I will create another app right beside papers at the same level.
+
+
+
+{% extends 'base.html' %}

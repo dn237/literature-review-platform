@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}Add Paper — PRISMA Review MVP{% endblock %}
+
+{% block content %}
+
+    <h1>Add Paper</h1>
+    <p>Add a single paper manually or upload a <strong>.ris</strong> file. Duplicates (matching DOI or title + year) will be blocked.</p>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="status-banner {{ message.tags }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if form.non_field_errors %}
+        <div class="error-box">
+            {{ form.non_field_errors }}
+        </div>
+    {% endif %}
+
+    {% if upload_form.non_field_errors %}
+        <div class="error-box">
+            {{ upload_form.non_field_errors }}
+        </div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+
+        <div class="form-field">
+            <label>Input Method</label>
+            <label>
+                <input type="radio" name="input_mode" value="manual"
+                    {% if input_mode != 'ris' %}checked{% endif %}>
+                Manual Entry
+            </label>
+            <label>
+                <input type="radio" name="input_mode" value="ris"
+                    {% if input_mode == 'ris' %}checked{% endif %}>
+                Upload .ris File
+            </label>
+        </div>
+
+        <div id="manual-fields" {% if input_mode == 'ris' %}style="display: none;"{% endif %}>
+            {% for field in form %}
+                <div class="form-field">
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <div class="field-error">{{ field.errors }}</div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <button type="submit" name="action" value="manual">Save Paper</button>
+        </div>
+
+        <div id="ris-fields" {% if input_mode != 'ris' %}style="display: none;"{% endif %}>
+            <div class="form-field">
+                <label for="{{ upload_form.ris_file.id_for_label }}">{{ upload_form.ris_file.label }}</label>
+                {{ upload_form.ris_file }}
+                {% if upload_form.ris_file.errors %}
+                    <div class="field-error">{{ upload_form.ris_file.errors }}</div>
+                {% endif %}
+            </div>
+            <button type="submit" name="action" value="import_ris">Upload .ris File</button>
+        </div>
+    </form>
+
+    {% if summary %}
+        <div class="status-banner success" style="margin-top: 12px;">
+            <strong>Import Summary:</strong>
+            {{ summary.created }} created,
+            {{ summary.duplicates }} duplicates,
+            {{ summary.skipped }} skipped.
+        </div>
+        {% if summary.errors %}
+            <div class="error-box">
+                <strong>Skipped / Notes:</strong>
+                <ul>
+                    {% for err in summary.errors %}
+                        <li>{{ err }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+    {% endif %}
+
+    <hr>
+
+    <h2>Saved Papers ({{ papers|length }})</h2>
+
+    {% if papers %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Title</th>
+                    <th>Authors</th>
+                    <th>Year</th>
+                    <th>Journal</th>
+                    <th>DOI</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for paper in papers %}
+                    <tr>
+                        <td>{{ paper.title }}</td>
+                        <td>{{ paper.authors }}</td>
+                        <td>{{ paper.year }}</td>
+                        <td>{{ paper.journal|default:"—" }}</td>
+                        <td>{{ paper.doi|default:"—" }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No papers saved yet. Add your first paper above.</p>
+    {% endif %}
+
+    <script>
+        (function () {
+            const radios = document.querySelectorAll('input[name="input_mode"]');
+            const manualBox = document.getElementById('manual-fields');
+            const risBox = document.getElementById('ris-fields');
+
+            function updateMode() {
+                const selected = document.querySelector('input[name="input_mode"]:checked');
+                const isRis = selected && selected.value === 'ris';
+                manualBox.style.display = isRis ? 'none' : '';
+                risBox.style.display = isRis ? '' : 'none';
+            }
+
+            radios.forEach((radio) => radio.addEventListener('change', updateMode));
+            updateMode();
+        })();
+    </script>
+{% endblock %}
